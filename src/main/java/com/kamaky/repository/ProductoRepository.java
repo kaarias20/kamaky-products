@@ -29,4 +29,7 @@ public interface ProductoRepository extends JpaRepository<Producto, Integer> {
 
     // Verificar si una categoría tiene productos asociados
     boolean existsByCategoriaIdCategoria(Integer idCategoria);
+    
+    // Eliminar producto por nombre
+    void deleteByNombreIgnoreCase(String nombre);
 }

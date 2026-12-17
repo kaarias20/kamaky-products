@@ -3,22 +3,17 @@ package com.kamaky.service;
 
 import com.kamaky.domain.Producto;
 import com.kamaky.repository.ProductoRepository;
-import java.io.IOException;
 import java.util.List;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.transaction.support.TransactionSynchronization;
-import org.springframework.transaction.support.TransactionSynchronizationManager;
-import org.springframework.web.multipart.MultipartFile;
 
 @Service
 @RequiredArgsConstructor
 public class ProductoService {
 
     private final ProductoRepository productoRepository;
-    private final FirebaseStorageService firebaseStorageService;
 
     // Obtener productos
     @Transactional(readOnly = true)
@@ -72,70 +67,21 @@ public class ProductoService {
     }
 
     // Guardar o actualizar un producto
-    @Transactional(rollbackFor = IOException.class)
-    public void save(Producto producto, MultipartFile imagenFile) throws IOException {
+    @Transactional
+    public void save(Producto producto) {
 
-        // Obtener la imagen anterior cuando se edita
-        String imagenAnterior = null;
+        if (producto.getImagen() != null) {
+            producto.setImagen(producto.getImagen().trim());
 
-        if (producto.getIdProducto() != null) {
-            Optional<Producto> productoExistente
-                    = productoRepository.findById(producto.getIdProducto());
-
-            if (productoExistente.isPresent()) {
-                imagenAnterior = productoExistente.get().getImagen();
+            if (producto.getImagen().isEmpty()) {
+                producto.setImagen(null);
             }
         }
 
-        // Conservar la imagen anterior inicialmente
-        producto.setImagen(imagenAnterior);
-
-        // Guardar el producto para obtener su ID
-        producto = productoRepository.save(producto);
-
-        // Subir una imagen nueva si se seleccionó un archivo
-        if (imagenFile != null && !imagenFile.isEmpty()) {
-
-            String imagenNueva = firebaseStorageService.subirImagen(
-                    imagenFile,
-                    "producto",
-                    producto.getIdProducto()
-            );
-
-            // Actualizar la URL de la imagen
-            producto.setImagen(imagenNueva);
-            productoRepository.save(producto);
-
-            final String nuevaImagen = imagenNueva;
-            final String imagenAnteriorFinal = imagenAnterior;
-
-            // Gestionar las imágenes después de finalizar la transacción
-            TransactionSynchronizationManager.registerSynchronization(
-                    new TransactionSynchronization() {
-
-                @Override
-                public void afterCompletion(int status) {
-
-                    if (status == STATUS_COMMITTED) {
-
-                        // Eliminar la imagen anterior después de confirmar
-                        if (imagenAnteriorFinal != null
-                                && !imagenAnteriorFinal.isBlank()) {
-                            firebaseStorageService.eliminarImagen(
-                                    imagenAnteriorFinal);
-                        }
-
-                    } else {
-
-                        // Limpiar la imagen nueva si hubo rollback
-                        firebaseStorageService.eliminarImagen(nuevaImagen);
-                    }
-                }
-            });
-        }
+        productoRepository.save(producto);
     }
 
-    // Eliminar un producto y su imagen de Firebase
+    // Eliminar un producto por ID
     @Transactional
     public void delete(Integer idProducto) {
 
@@ -143,24 +89,12 @@ public class ProductoService {
                 .orElseThrow(() -> new IllegalArgumentException(
                         "El producto no existe: " + idProducto));
 
-        String imagen = producto.getImagen();
-
         productoRepository.delete(producto);
+    }
 
-        // Eliminar la imagen solamente después de confirmar la transacción
-        TransactionSynchronizationManager.registerSynchronization(
-                new TransactionSynchronization() {
-
-            @Override
-            public void afterCompletion(int status) {
-
-                if (status == STATUS_COMMITTED
-                        && imagen != null
-                        && !imagen.isBlank()) {
-
-                    firebaseStorageService.eliminarImagen(imagen);
-                }
-            }
-        });
+    // Eliminar producto por nombre
+    @Transactional
+    public void deleteByNombre(String nombre) {
+        productoRepository.deleteByNombreIgnoreCase(nombre);
     }
 }

@@ -70,12 +70,16 @@
                 </div>
 
                 <div class="col-md-6">
-                    <label for="imagenFile" class="form-label">
+                    <label for="imagen" class="form-label">
                         [[#{producto.imagen}]]
                     </label>
-                    <input id="imagenFile" type="file" name="imagenFile"
+                    <input id="imagen" type="text"
                            class="form-control"
-                           accept=".jpg,.jpeg,.png,image/jpeg,image/png"/>
+                           th:field="*{imagen}"
+                           placeholder="/imagenes/productos/galletas.jpeg"/>
+                    <div class="form-text">
+                        Escriba la ruta de una imagen ubicada en static/imagenes/productos.
+                    </div>
                 </div>
 
                 <div class="col-12">

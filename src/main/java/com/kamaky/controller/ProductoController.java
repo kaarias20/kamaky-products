@@ -6,7 +6,6 @@ import com.kamaky.domain.Producto;
 import com.kamaky.service.CategoriaService;
 import com.kamaky.service.ProductoService;
 import jakarta.validation.Valid;
-import java.io.IOException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Controller;
@@ -18,7 +17,6 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 @Controller
@@ -96,8 +94,6 @@ public class ProductoController {
     public String guardar(
             @Valid @ModelAttribute("producto") Producto producto,
             BindingResult resultado,
-            @RequestParam(value = "imagenFile", required = false)
-                    MultipartFile imagenFile,
             Model model,
             RedirectAttributes redirectAttributes) {
 
@@ -132,18 +128,13 @@ public class ProductoController {
         boolean esEdicion = producto.getIdProducto() != null;
 
         try {
-            productoService.save(producto, imagenFile);
+            productoService.save(producto);
 
             redirectAttributes.addFlashAttribute(
                     "exito",
                     esEdicion
                             ? "El producto se actualizó correctamente."
                             : "El producto se agregó correctamente.");
-
-        } catch (IOException e) {
-            redirectAttributes.addFlashAttribute(
-                    "error",
-                    "No se pudo cargar la imagen. Verifique que sea JPG, JPEG o PNG e intente nuevamente.");
 
         } catch (DataIntegrityViolationException e) {
             redirectAttributes.addFlashAttribute(
